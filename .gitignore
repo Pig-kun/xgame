@@ -1,0 +1,12 @@
+# WeChat Mini Program
+miniprogram_npm/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
