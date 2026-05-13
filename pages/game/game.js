@@ -34,6 +34,7 @@ Page({
       return
     }
     this.level = level
+    this.initRewardedVideoAd()
     this.initLevel(level)
   },
 
@@ -144,15 +145,75 @@ Page({
     wx.navigateBack()
   },
 
-  /* ---------- 复活机制（Step 5 完善） ---------- */
+  /* ---------- 复活机制 ---------- */
+
+  /**
+   * 初始化激励视频广告
+   * 需要在微信公众平台注册广告位，将 adUnitId 替换为实际值
+   */
+  initRewardedVideoAd() {
+    // adUnitId: 在微信公众平台 → 流量主 → 广告位管理 中创建
+    const adUnitId = 'adunit-xxxxxxxxxxxxxxxx' // TODO: 替换为实际广告位 ID
+
+    if (!wx.createRewardedVideoAd) {
+      // 基础库版本过低，回退到直接复活
+      this._videoAd = null
+      return
+    }
+
+    try {
+      this._videoAd = wx.createRewardedVideoAd({ adUnitId })
+      this._videoAd.onError(err => {
+        console.warn('激励视频广告错误:', err)
+        // 广告加载失败，回退到直接复活
+        this._videoAd = null
+      })
+      this._videoAd.onClose(res => {
+        if (res && res.isEnded) {
+          // 完整观看 → 发放奖励
+          this.doRevive(3)
+        } else {
+          wx.showToast({ title: '看完广告才能复活哦', icon: 'none' })
+        }
+      })
+    } catch (e) {
+      console.warn('创建激励视频广告失败:', e)
+      this._videoAd = null
+    }
+  },
+
   onReviveAd() {
-    // TODO: Step 5 — 接入激励视频广告
-    this.doRevive(2)
+    if (this._videoAd) {
+      this._videoAd.show().catch(() => {
+        // 广告未准备好，尝试重新加载
+        this._videoAd.load().then(() => this._videoAd.show()).catch(() => {
+          // 实在不行，直接给奖励（开发调试友好）
+          wx.showToast({ title: '广告加载失败，直接复活', icon: 'none' })
+          this.doRevive(2)
+        })
+      })
+    } else {
+      // 无广告 SDK，直接复活
+      this.doRevive(2)
+    }
   },
 
   onReviveShare() {
-    // TODO: Step 5 — 接入分享复活
-    this.doRevive(2)
+    // 分享复活由 WXML 中的 open-type="share" 按钮触发
+    // onShareAppMessage 中记录分享并发放奖励
+    this._pendingRevive = true
+  },
+
+  onShareAppMessage() {
+    if (this._pendingRevive) {
+      this._pendingRevive = false
+      // 延迟发放，等分享面板关闭
+      setTimeout(() => this.doRevive(2), 500)
+    }
+    return {
+      title: '溢彩画 · 第' + this.data.levelId + '关',
+      path: '/pages/game/game?id=' + this.data.levelId
+    }
   },
 
   doRevive(extraSteps) {

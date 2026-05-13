@@ -60,7 +60,7 @@
       <text class="modal-desc">要不要试试复活？</text>
       <view class="modal-btns">
         <button class="btn btn-revive-ad" bindtap="onReviveAd">📺 看广告 +2步</button>
-        <button class="btn btn-revive-share" bindtap="onReviveShare">📤 转发 +2步</button>
+        <button class="btn btn-revive-share" open-type="share" bindtap="onReviveShare">📤 转发 +2步</button>
         <button class="btn btn-retry" bindtap="onRetry">🔄 重新开始</button>
         <button class="btn btn-home" bindtap="onBackHome">🏠 返回首页</button>
       </view>
